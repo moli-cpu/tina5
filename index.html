@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>از مجتبی به تینا</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;400;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #f5f0e8;
+    --dark: #1a1a1a;
+    --pink: #f2a7c3;
+    --blue: #a8cfe0;
+    --green: #a8d5b5;
+  }
+
+  html, body {
+    width: 100%; min-height: 100vh;
+    font-family: 'Vazirmatn', sans-serif;
+    overflow: hidden;
+  }
+
+  canvas.cl {
+    position: fixed;
+    left: 0;
+    width: 100%;
+    height: 110px;
+    pointer-events: none;
+    z-index: 6;
+  }
+  canvas.cl.top    { top: 0; }
+  canvas.cl.bottom { bottom: 0; }
+
+  /* ── INTRO ── */
+  #intro {
+    position: fixed; inset: 0;
+    background: var(--dark);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; cursor: pointer;
+    transition: opacity 0.9s ease, visibility 0.9s ease;
+  }
+  #intro.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .intro-label {
+    font-size: clamp(0.8rem,2.5vw,1rem);
+    font-weight: 100; letter-spacing: 0.5em; color: #888;
+    text-transform: uppercase; margin-bottom: 2rem;
+    animation: fadeP 2s ease-in-out infinite;
+  }
+  .intro-from {
+    font-size: clamp(1.2rem,4vw,1.8rem);
+    font-weight: 400; letter-spacing: 0.35em; color: #fff;
+    display: flex; align-items: center; gap: 0.8rem; justify-content: center;
+  }
+  .intro-from .spark   { color: var(--pink); }
+  .intro-from .spark.b { color: var(--blue); }
+  .intro-from .spark.g { color: var(--green); }
+  .tap-hint {
+    margin-top: 3rem;
+    font-size: clamp(0.7rem,2vw,0.85rem);
+    letter-spacing: 0.4em; color: #666; text-transform: uppercase;
+    animation: blink 1.8s step-end infinite;
+  }
+  @keyframes blink  { 0%,100%{opacity:1} 50%{opacity:0.2} }
+  @keyframes fadeP  { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+  /* ── MAIN ── */
+  #main {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: clamp(2rem,6vw,4rem);
+    opacity: 0; transition: opacity 0.8s ease 0.3s;
+  }
+  #main.show { opacity: 1; }
+
+  .from-strip {
+    position: absolute;
+    top: clamp(1.5rem,4vw,2.5rem); right: clamp(1.5rem,4vw,2.5rem);
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: clamp(0.6rem,1.6vw,0.75rem);
+    font-weight: 100; letter-spacing: 0.35em; color: #999; text-transform: uppercase;
+  }
+  .from-strip .sp.p { color: var(--pink); }
+  .from-strip .sp.b { color: var(--blue); }
+
+  .text-stage {
+    display: flex; flex-direction: column;
+    align-items: flex-start; max-width: 950px; width: 100%; text-align: left;
+  }
+  .row {
+    display: flex; align-items: baseline; justify-content: flex-start;
+    gap: clamp(0.2rem,1.5vw,0.8rem); overflow: visible; padding-bottom: 0.15em;
+  }
+  .w {
+    display: block;
+    font-size: clamp(4.5rem,17vw,13rem);
+    font-weight: 900; line-height: 1.0; letter-spacing: -0.03em;
+    color: var(--dark);
+    transform: translateY(110%); opacity: 0;
+    transition: transform 0.9s cubic-bezier(0.16,1,0.3,1), opacity 0.4s ease;
+  }
+  .w.out { color: transparent; -webkit-text-stroke: 2px var(--dark); }
+  .w.sm  { font-size: clamp(2.8rem,10vw,7rem); }
+  .w.visible { transform: translateY(0); opacity: 1; }
+
+  .sparks-row {
+    display: flex; align-items: center; gap: clamp(0.4rem,1.5vw,0.8rem);
+    margin: clamp(0.6rem,1.5vw,1rem) 0;
+    opacity: 0; transform: scale(0.7);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+    font-size: clamp(0.8rem,2.5vw,1.2rem);
+    width: 100%;
+  }
+  .sparks-row::before,
+  .sparks-row::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #ccc;
+  }
+  .sparks-row.visible { opacity: 1; transform: scale(1); }
+  .sparks-row .s.p { color: var(--pink); }
+  .sparks-row .s.b { color: var(--blue); }
+  .sparks-row .s.g { color: var(--green); }
+
+  .punct {
+    font-size: clamp(4.5rem,17vw,13rem);
+    font-weight: 400; color: var(--dark); opacity: 0;
+    transform: translateY(110%); display: block;
+    transition: transform 0.9s cubic-bezier(0.16,1,0.3,1), opacity 0.6s ease;
+    line-height: 1.0; letter-spacing: 0.05em;
+  }
+  .punct.visible { transform: translateY(0); opacity: 1; color: var(--dark); }
+
+  .bottom-mark {
+    position: absolute;
+    bottom: clamp(1.5rem,4vw,2.5rem); left: 50%; transform: translateX(-50%);
+    display: flex; gap: 0.4rem; font-size: 0.7rem;
+    opacity: 0; transition: opacity 0.8s ease;
+  }
+  .bottom-mark.visible { opacity: 1; }
+  .bottom-mark .s.p { color: var(--pink); }
+  .bottom-mark .s.b { color: var(--blue); }
+  .bottom-mark .s.g { color: var(--green); }
+
+  @media (max-width: 480px) {
+    .w.out { -webkit-text-stroke: 1.5px var(--dark); }
+  }
+</style>
+</head>
+<body>
+
+<canvas class="cl top"    id="cvTop"></canvas>
+<canvas class="cl bottom" id="cvBot"></canvas>
+
+<!-- INTRO -->
+<div id="intro" onclick="reveal()">
+  <div style="text-align:center;">
+    <div class="intro-label">یه پیام داری</div>
+    <div class="intro-from">
+      <span class="spark">✦</span> از مجتبی
+      <span class="spark b">✦</span> به تینا
+      <span class="spark g">✦</span>
+    </div>
+    <div class="tap-hint">لمس کن</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="from-strip">
+    <span class="sp p">✦</span>
+    از مجتبی به تینا
+    <span class="sp b">✦</span>
+  </div>
+
+  <div class="text-stage">
+    <div class="row">
+      <span class="w out" data-delay="0">تینا</span>
+      <span class="w"     data-delay="100">جانم</span>
+    </div>
+    <div class="sparks-row" data-sparks>
+      <span class="s p">✦</span>
+      <span class="s b">✦</span>
+      <span class="s g">✦</span>
+    </div>
+    <div class="row">
+      <span class="w sm"     data-delay="300">برنامه</span>
+      <span class="w sm out" data-delay="420">کال</span>
+      <span class="w sm"     data-delay="540">فردامون</span>
+    </div>
+    <div class="row" style="margin-top:0.05em;">
+      <span class="w out" data-delay="700">چی</span>
+      <span class="w"     data-delay="820">میشه</span>
+      <span class="punct" data-delay="940">؟!!</span>
+    </div>
+  </div>
+
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  INFINITE CANVAS CLOTHESLINE
+//  Strategy: draw hearts at fixed intervals along
+//  an offset that increases every frame and wraps
+//  with modulo — no tiles, no CSS animation, true infinite.
+// ══════════════════════════════════════════════
+
+const COLORS      = ['#e05555','#f2a7c3','#e05555','#f2a7c3','#e87070'];
+const SPEED       = 0.6;   // px per frame
+const SPACING     = 90;    // px between hearts
+const HEART_SIZE  = 11;
+const H           = 110;
+const STRING_BASE = 14;
+
+// Heart path helper — draws a heart centred at (cx,cy)
+function drawHeart(ctx, cx, cy, size, color, filled) {
+  const s = size / 9;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(s, s);
+  ctx.beginPath();
+  // Standard heart via two bezier curves
+  ctx.moveTo(0, -2);
+  ctx.bezierCurveTo( 5, -9,  9, -4,  0,  4);
+  ctx.bezierCurveTo(-9, -4, -5, -9,  0, -2);
+  ctx.closePath();
+  if (filled) {
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.88;
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = 1.1 / s;
+    ctx.globalAlpha = 0.75;
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function initLine(canvas, isTop) {
+  const dpr = window.devicePixelRatio || 1;
+  const W   = window.innerWidth;
+
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  // rope Y
+  const ropeY = isTop ? 18 : H - 18;
+
+  // Per-heart properties (indexed by slot = Math.floor(worldX / SPACING))
+  // Deterministic so same slot always looks the same
+  function heartProps(slot) {
+    const seed   = slot * 7919 % 100;       // pseudo-random but repeatable
+    const strLen = STRING_BASE + (seed % 8); // 14–21 px
+    const sway   = ((seed % 11) - 5) * 0.6; // -3 to +3 px horizontal lean
+    const filled = seed % 3 !== 1;
+    const color  = COLORS[slot % COLORS.length];
+    const swingAmp   = 3.5;
+    const swingSpeed = 2.4 + (seed % 5) * 0.35; // seconds per swing
+    return { strLen, sway, filled, color, swingAmp, swingSpeed };
+  }
+
+  // Sag for rope between two attachment points
+  function sagAt(slot) {
+    // deterministic small variation
+    const s = (slot * 6271) % 100;
+    const base = isTop ? 9 : -9;
+    return base + ((s % 5) - 2) * 0.7;
+  }
+
+  let offset = 0; // world offset in px (increases each frame)
+
+  function draw(ts) {
+    ctx.clearRect(0, 0, W, H);
+
+    offset += SPEED;
+    // No reset needed — modulo handles wrap in drawing
+
+    // ── Draw rope ──
+    // We draw the rope from x=0 to x=W.
+    // The rope is a series of quadratic bezier arcs between attachment points.
+    // Attachment x in world coords: slot * SPACING
+    // Screen x = worldX - (offset % SPACING) ... but we need to cover full width.
+
+    const phase = offset % SPACING; // how far into current segment we are
+
+    ctx.beginPath();
+    ctx.strokeStyle = '#c5c5c5';
+    ctx.lineWidth   = 1;
+    ctx.setLineDash([]);
+
+    // find first slot whose right edge is >= screen left
+    // screen_x = world_x - offset
+    // world_x = slot * SPACING
+    // screen_x = slot*SPACING - offset
+    // first visible slot: slot where slot*SPACING - offset >= -SPACING
+    const firstSlot = Math.floor(offset / SPACING) - 1;
+    const lastSlot  = firstSlot + Math.ceil(W / SPACING) + 3;
+
+    let started = false;
+    for (let slot = firstSlot; slot <= lastSlot; slot++) {
+      const wx1 = slot * SPACING;
+      const wx2 = (slot + 1) * SPACING;
+      const sx1 = wx1 - offset;
+      const sx2 = wx2 - offset;
+      const smx = (sx1 + sx2) / 2;
+      const sag = sagAt(slot);
+      const cy  = ropeY + sag;
+
+      if (!started) {
+        ctx.moveTo(sx1, ropeY);
+        started = true;
+      }
+      ctx.quadraticCurveTo(smx, cy, sx2, ropeY);
+    }
+    ctx.stroke();
+
+    // ── Draw hearts ──
+    for (let slot = firstSlot; slot <= lastSlot; slot++) {
+      const wx     = slot * SPACING + SPACING / 2; // world centre of heart
+      const sx     = wx - offset;                  // screen x
+      if (sx < -SPACING || sx > W + SPACING) continue;
+
+      const p      = heartProps(slot);
+      // swing angle using real time
+      const swing  = Math.sin(ts / 1000 * (Math.PI * 2 / p.swingSpeed)) * p.swingAmp;
+      const swingRad = swing * Math.PI / 180;
+
+      const attachY = ropeY;
+      const heartCX = sx + p.sway;
+      const heartCY = isTop
+        ? attachY + p.strLen + HEART_SIZE * 0.55
+        : attachY - p.strLen - HEART_SIZE * 0.55;
+      const strEndY = isTop
+        ? heartCY - HEART_SIZE * 0.55
+        : heartCY + HEART_SIZE * 0.55;
+
+      // Draw string
+      ctx.beginPath();
+      ctx.strokeStyle = '#d0d0d0';
+      ctx.lineWidth   = 0.7;
+      ctx.moveTo(sx, attachY);
+      ctx.lineTo(heartCX, strEndY);
+      ctx.stroke();
+
+      // Draw swinging heart
+      ctx.save();
+      ctx.translate(heartCX, strEndY);
+      ctx.rotate(swingRad);
+      ctx.translate(-heartCX, -strEndY);
+      drawHeart(ctx, heartCX, heartCY, HEART_SIZE, p.color, p.filled);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  requestAnimationFrame(draw);
+}
+
+// Init both canvases
+initLine(document.getElementById('cvTop'), true);
+initLine(document.getElementById('cvBot'), false);
+
+// ── Reveal ──
+function reveal() {
+  document.getElementById('intro').classList.add('gone');
+  const main = document.getElementById('main');
+  main.classList.add('show');
+
+  main.querySelectorAll('.w, .punct').forEach(el => {
+    const delay = parseInt(el.dataset.delay || 0);
+    setTimeout(() => el.classList.add('visible'), 200 + delay);
+  });
+  main.querySelectorAll('[data-sparks]').forEach(el => {
+    setTimeout(() => el.classList.add('visible'), 500);
+  });
+  setTimeout(() => {
+    main.querySelector('.bottom-mark').classList.add('visible');
+  }, 1400);
+}
+</script>
+</body>
+</html>
